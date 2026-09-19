@@ -26,11 +26,31 @@ revise its own diagnosis** rather than re-explaining the thing it already said.
 - The user's project is **vanilla HTML/CSS/JS**, rendered in an iframe via
   `srcdoc`. No bundler, no WebContainer, no shell. This is a demo-safety
   decision — do not "upgrade" it.
-- Persistence is a single JSON file behind `server/src/store/`. Do not add
-  Postgres, Prisma, or Docker.
+- **Persistence is split, deliberately:**
+  - Learner model + concept graph -> one JSON file behind `server/src/store/`.
+    Must work with no network so the app always boots.
+  - Episodic store (past gate/probe failures) -> **MongoDB Atlas with vector
+    search**, because SPEC §3 hop 4 needs similarity retrieval and a JSON file
+    cannot do it. Degrade gracefully to a substring match over the JSON file
+    when `MONGODB_URI` is unset — the demo must never hard-fail on a network.
+  - Still forbidden: Postgres, Prisma, Docker, any ORM, any migration tool.
 - `shared/types.ts` is the contract between web and server. Change it there
   first, never redeclare types on one side.
-- Every LLM call lives under `server/src/agent/`. No API keys in `web/`, ever.
+- Every LLM call and every third-party API call lives under `server/src/`.
+  No API keys in `web/`, ever — the browser talks only to our own server.
+
+## External services (see SPONSORS.md for why these four)
+
+| Service | Role | Fallback if it fails |
+|---|---|---|
+| **Deepgram** | Speech-to-text for the Feynman gate | Textarea input |
+| **ElevenLabs** | Spoken teaching turns and probes | Render as text |
+| **MongoDB Atlas** | Episodic store, vector search (hop 4) | JSON substring match |
+| **Modal** | Sandboxed execution of user hole code + tests | In-iframe eval, 2s timeout |
+
+**Every one of these needs a fallback path that works offline.** Hackathon wifi
+fails at demo tables. A missing key must degrade the feature, never crash the
+app. Write the fallback at the same time as the integration, not after.
 
 ## Product invariants — these are the project
 
@@ -44,10 +64,14 @@ revise its own diagnosis** rather than re-explaining the thing it already said.
 - **On a failed gate, never re-explain the same concept the same way.** Re-enter
   retrieval, probe a prerequisite, and revise the diagnosis. This loop is the
   demo. If you shortcut it, there is no project.
+- **The gate is voice-first.** Explaining out loud is the actual Feynman
+  technique; typing it is the degraded version. Text input is the fallback, not
+  the default.
 
 ## Anti-drift
 
 This is NOT: a chatbot tutor, a quiz app, a code explainer sidebar, or a
 flashcard system. If a change makes it look like any of those, it is wrong.
 
-Read `SPEC.md` for data shapes and the hop structure, `PLAN.md` for build order.
+Read `SPEC.md` for data shapes and the hop structure, `PLAN.md` for build order,
+`SPONSORS.md` for the integration rationale.

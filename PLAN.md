@@ -31,7 +31,8 @@ build in a state where nothing runs.
 
 ## If you are behind at hour 12
 
-Cut in this order: code map, voice input, analogies, L3, concept map animation.
+Cut in this order: code map, analogies, ElevenLabs TTS, L3, Modal (fall back
+to in-iframe eval), concept map animation.
 Do **not** cut: L2 holes, the gate, the self-correction trace. Those three are
 the project. A submission with those and an ugly UI beats a pretty one without.
 
@@ -51,3 +52,19 @@ the project. A submission with those and an ugly UI beats a pretty one without.
 
 Land on the ceiling line: *vibe coding gets you to a demo and then stops. This
 gets you past it.*
+
+## Where the integrations land
+
+Fold each one into the block that already needed it. Do not add an integration
+block — that is how they end up bolted on.
+
+| Block | Add | Fallback to write in the same commit |
+|---|---|---|
+| 7–10 (holes + test runner) | **Modal** sandbox for running user code against the 3 tests | in-iframe `eval` with a 2s timeout |
+| 10–12 (gate) | **Deepgram** STT — record, transcribe, grade the transcript | textarea |
+| 12–15 (self-correction) | **Atlas vector search** for hop 4 precedent retrieval | substring match over the JSON store |
+| 15–17 (polish) | **ElevenLabs** TTS on probes and teaching turns | render as text |
+
+Set all four `.env` keys at hour 0 even though you won't use them until later.
+Discovering at hour 11 that your Atlas cluster needs IP allowlisting is a
+twenty-minute detour you do not have.

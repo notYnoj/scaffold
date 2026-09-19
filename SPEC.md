@@ -18,6 +18,16 @@ The user's project is vanilla HTML/CSS/JS held as `Record<path, string>` and
 rendered by concatenating into an iframe `srcdoc`. No build step. This is
 deliberate: at a hackathon the demo must not depend on a toolchain.
 
+## 0.1 External services
+
+Four third-party services, each with a **mandatory offline fallback** (the table
+is in `CLAUDE.md`): Deepgram (gate speech-to-text), ElevenLabs (spoken teaching
+turns), MongoDB Atlas (episodic store + vector search, hop 4), Modal (sandboxed
+execution of user hole code).
+
+Rule: write the fallback in the same commit as the integration. A missing key
+degrades one feature; it never crashes the app. This runs on hackathon wifi.
+
 ## 1. Data model
 
 See `shared/types.ts` for the authoritative version. Summary:
@@ -81,7 +91,9 @@ hop 3  PROFILE     walk prereq DAG upward from each concept to its
                    closure; retrieve mastery for the whole closure.
                    <- this walk is why it is multi-hop, not a lookup [graph]
 hop 4  PRECEDENT   retrieve this learner's past gate_fail / probe_fail
-                   evidence on the target concept and its prereqs    [episodic]
+                   evidence on the target concept and its prereqs.
+                   Atlas vector search over stored explanation text,
+                   so it finds the same mistake in different words.  [episodic]
 hop 5  SELECT      apply §2 to pick target concept + fade level
 hop 6  GENERATE    produce the edit at that level, framed as a delta
                    from the analogy concept chosen in §5             [LLM]
@@ -145,6 +157,9 @@ POST /api/gate     { stepId, explanation }   -> GateResult (scores, missingLink,
                                                 nextAction: apply|probe|reframe)
 POST /api/probe    { stepId, answer }        -> ProbeResult (+ revised diagnosis)
 POST /api/hole     { stepId, code }          -> { pass, failing[], evidence }
+                                                (executes in a Modal sandbox)
+POST /api/stt      audio blob                -> { transcript }   (Deepgram)
+POST /api/tts      { text }                  -> audio stream     (ElevenLabs)
 GET  /api/learner                            -> LearnerModel + ConceptNode[]
 POST /api/reset    { preset }                -> load a seeded demo state
 ```
@@ -162,8 +177,10 @@ Grader agent scores four criteria 0–3 and returns the single weakest link:
 - **edge** — when it fails
 
 Pass at total ≥ 8 with mechanism ≥ 2. Below that, run §4.
-Accept voice input via the Web Speech API — explaining out loud is the actual
-Feynman technique and it costs about twenty lines.
+**Voice-first.** The user *speaks* the explanation, Deepgram transcribes it, and
+the grader scores the transcript. ElevenLabs speaks the probe back so the user's
+eyes stay on their code. Explaining out loud is the actual Feynman technique —
+the textarea is the fallback, not the default.
 
 ## 9. Scope discipline
 
