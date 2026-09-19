@@ -84,16 +84,11 @@ export interface ProbeResult {
   teach: { conceptId: ConceptId; body: string; analogyConcept?: ConceptId };
 }
 
-// --- Block 0–1 spike only (PLAN hours 0–1). POST /api/build returns plain text
-// until the L0 build agent lands in block 3–5, at which point BuildTextResponse
-// is deleted and the route returns BuildStep (SPEC §7).
+// POST /api/build input. As of block 3–5 the route returns a BuildStep (above),
+// not text — the block 0–1 BuildTextResponse spike has been retired.
 export interface BuildRequest {
   request: string;
-  files?: Record<string, string>;   // path -> source; unused until block 3–5
-}
-
-export interface BuildTextResponse {
-  text: string;
+  files?: Record<string, string>;   // path -> source of the user's current project
 }
 
 export interface ApiError {

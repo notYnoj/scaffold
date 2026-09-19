@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { ApiError, BuildRequest, BuildTextResponse } from '../../shared/types';
+import type { ApiError, BuildRequest, BuildStep } from '../../shared/types';
 import type { FileEvent } from './scaffold';
 
 export function App() {
   const [request, setRequest] = useState('');
-  const [output, setOutput] = useState('');
+  const [step, setStep] = useState<BuildStep | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +34,7 @@ export function App() {
     if (!request.trim() || busy) return;
     setBusy(true);
     setError('');
-    setOutput('');
+    setStep(null);
     try {
       const body: BuildRequest = { request };
       const res = await fetch('/api/build', {
@@ -42,15 +42,21 @@ export function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const data: BuildTextResponse | ApiError = await res.json();
+      const data: BuildStep | ApiError = await res.json();
       if ('error' in data) setError(data.error);
-      else setOutput(data.text);
+      else setStep(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'request failed');
     } finally {
       setBusy(false);
     }
   }
+
+  // The built HTML file, if any, to render in the live preview iframe.
+  const previewHtml =
+    step?.edits.find((ed) => ed.path.endsWith('index.html'))?.code ??
+    step?.edits.find((ed) => ed.path.endsWith('.html'))?.code ??
+    '';
 
   return (
     <main style={{ maxWidth: 720, margin: '2rem auto', padding: '0 1rem', fontFamily: 'system-ui, sans-serif' }}>
@@ -99,7 +105,35 @@ export function App() {
         </button>
       </form>
       {error && <p role="alert" style={{ color: 'crimson' }}>{error}</p>}
-      <pre style={{ whiteSpace: 'pre-wrap', marginTop: '1rem' }}>{output}</pre>
+
+      {step && (
+        <section style={{ marginTop: '1.5rem' }}>
+          <p style={{ color: '#666', fontSize: '0.85rem', margin: '0 0 0.5rem' }}>
+            {step.fadeLevel} · {step.edits.length} edit{step.edits.length === 1 ? '' : 's'} ·{' '}
+            {step.trace.map((t) => t.summary).join(' · ')}
+          </p>
+
+          {previewHtml && (
+            <iframe
+              title="preview"
+              srcDoc={previewHtml}
+              style={{ width: '100%', height: 320, border: '1px solid #ddd', borderRadius: 8, background: '#fff' }}
+            />
+          )}
+
+          {step.edits.map((ed, i) => (
+            <details key={i} style={{ marginTop: '0.75rem', border: '1px solid #eee', borderRadius: 8, padding: '0.5rem 0.75rem' }}>
+              <summary style={{ cursor: 'pointer', fontFamily: 'ui-monospace, monospace' }}>
+                {ed.kind} {ed.path}
+              </summary>
+              {ed.narration && <p style={{ color: '#555', fontSize: '0.85rem' }}>{ed.narration}</p>}
+              <pre style={{ whiteSpace: 'pre-wrap', overflowX: 'auto', fontSize: '0.8rem', background: '#fafafa', padding: '0.5rem', borderRadius: 6 }}>
+                {ed.code}
+              </pre>
+            </details>
+          ))}
+        </section>
+      )}
     </main>
   );
 }

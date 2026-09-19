@@ -3,10 +3,10 @@ import express from 'express';
 import type {
   ApiError,
   BuildRequest,
-  BuildTextResponse,
+  BuildStep,
   HoleTestSpec,
 } from '../../shared/types';
-import { buildText } from './agent/build';
+import { buildStep } from './agent/build';
 import { health } from './integrations/health';
 import { speak } from './integrations/tts';
 import { transcribe, sttLive } from './integrations/stt';
@@ -69,7 +69,8 @@ app.post('/api/hole', async (req, res) => {
   }
 });
 
-app.post('/api/build', async (req, res: express.Response<BuildTextResponse | ApiError>) => {
+// The L0 build agent (block 3–5): request (+ files) -> a BuildStep of L0 edits.
+app.post('/api/build', async (req, res: express.Response<BuildStep | ApiError>) => {
   const body = req.body as Partial<BuildRequest> | undefined;
   if (typeof body?.request !== 'string' || !body.request.trim()) {
     res.status(400).json({ error: 'request must be a non-empty string' });
@@ -80,7 +81,7 @@ app.post('/api/build', async (req, res: express.Response<BuildTextResponse | Api
     return;
   }
   try {
-    res.json({ text: await buildText({ request: body.request, files: body.files }) });
+    res.json(await buildStep({ request: body.request, files: body.files }));
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: err instanceof Error ? err.message : 'agent call failed' });

@@ -11,7 +11,14 @@ import path from 'node:path';
 import type { EpisodicEntry, EpisodicHit, IntegrationStatus } from '../../../shared/types';
 import { embed, embeddingsLive } from './embeddings';
 
-const FALLBACK_FILE = fileURLToPath(new URL('../../../data/episodic.json', import.meta.url));
+// Resolved at call time so a test can point it at a temp file via
+// SCAFFOLD_EPISODIC_FILE without clobbering the repo's data/episodic.json.
+function fallbackFile(): string {
+  return (
+    process.env.SCAFFOLD_EPISODIC_FILE ||
+    fileURLToPath(new URL('../../../data/episodic.json', import.meta.url))
+  );
+}
 const DB = process.env.MONGODB_DB || 'scaffold';
 const COLLECTION = 'episodic';
 const VECTOR_INDEX = process.env.MONGODB_VECTOR_INDEX || 'episodic_vector';
@@ -34,7 +41,7 @@ export function episodicStatus(): IntegrationStatus {
       ? vectorLive()
         ? 'Atlas Vector Search over past gate/probe failures'
         : 'Atlas connected, no OPENAI_API_KEY — storing without vectors, search is text-only'
-      : `No MONGODB_URI — substring match over ${path.basename(FALLBACK_FILE)} (fallback)`,
+      : `No MONGODB_URI — substring match over ${path.basename(fallbackFile())} (fallback)`,
   };
 }
 
@@ -108,13 +115,14 @@ export async function search(
 
 async function readFallback(): Promise<EpisodicEntry[]> {
   try {
-    return JSON.parse(await readFile(FALLBACK_FILE, 'utf8')) as EpisodicEntry[];
+    return JSON.parse(await readFile(fallbackFile(), 'utf8')) as EpisodicEntry[];
   } catch {
     return [];
   }
 }
 
 async function writeFallback(all: EpisodicEntry[]): Promise<void> {
-  await mkdir(path.dirname(FALLBACK_FILE), { recursive: true });
-  await writeFile(FALLBACK_FILE, JSON.stringify(all, null, 2));
+  const file = fallbackFile();
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify(all, null, 2));
 }
