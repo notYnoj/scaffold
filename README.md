@@ -32,12 +32,15 @@ elevenlabs.io, cloud.mongodb.com (free M0 tier is enough), modal.com.
 
 ## Team
 
-Three people, three parallel slices. Start with your charter:
+New here? Start with **`ONBOARDING.md`** (zero to running in ~10 minutes).
+
+Four people, three engineering slices + design. Start with your charter:
 
 - `TEAM.md` — the split, the seams, the sponsor ownership map, the git workflow
-- `JONATHAN_CLAUDE.md` — Infra & Integrations (sponsors, execution, data, glue)
+- `JONATHAN_CLAUDE.md` — The Brain (agent, RAG pipeline, pedagogy, self-correction)
 - `ANDY_CLAUDE.md` — The App (Electron desktop shell + React UX + voice loop)
-- `SHUTING_CLAUDE.md` — The Brain (agent, RAG pipeline, pedagogy, self-correction)
+- `SHUTING_CLAUDE.md` — Infra & Integrations (sponsors, execution, data, glue)
+- `CYNTHIA_CLAUDE.md` — Design & Brand (the MIT look, the beaver logo, UI polish)
 
 ## Docs
 

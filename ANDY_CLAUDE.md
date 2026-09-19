@@ -15,7 +15,9 @@ it's yours.
 
 - `electron/` — the desktop shell: window, folder picker, on-save file watcher,
   the `preload.cjs` bridge. (The shell + watcher already work — build on them.)
-- `web/` — the entire React renderer.
+- `web/` — the React renderer's **behavior**: state, data flow, API calls,
+  component structure. (Cynthia owns the *visual layer* — `theme.css`, `Logo.tsx`,
+  `assets/`. You wire it up; she styles it. Coordinate on new markup.)
 - `web/src/scaffold.d.ts` — the typed shape of the `window.scaffold` bridge.
 
 ## You do NOT touch

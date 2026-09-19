@@ -20,8 +20,10 @@ let projectRoot = null;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 480,
-    height: 800,
+    width: 920,
+    height: 860,
+    minWidth: 560,
+    minHeight: 560,
     title: 'Scaffold',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
