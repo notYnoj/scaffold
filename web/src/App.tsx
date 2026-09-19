@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ApiError, BuildRequest, BuildStep, HealthResponse, IntegrationStatus } from '../../shared/types';
+import type { ApiError, BuildRequest, BuildStep, GateResult, HealthResponse, IntegrationStatus } from '../../shared/types';
 import type { FileEvent } from './scaffold';
 import { Logo } from './Logo';
 
@@ -204,7 +204,124 @@ function BuildCard({ step }: { step: BuildStep }) {
             <pre>{ed.code}</pre>
           </details>
         ))}
+        <Gate code={previewHtml || step.edits[0]?.code || ''} />
       </div>
+    </div>
+  );
+}
+
+// The Feynman gate: explain the code out loud (Deepgram) or by typing, then get
+// scored on the four criteria. This is the teaching half — SPEC §8.
+function Gate({ code }: { code: string }) {
+  const [explanation, setExplanation] = useState('');
+  const [result, setResult] = useState<GateResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [note, setNote] = useState('');
+  const recRef = useRef<MediaRecorder | null>(null);
+
+  async function toggleRecord() {
+    if (recording) {
+      recRef.current?.stop();
+      return;
+    }
+    setNote('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        try {
+          const res = await fetch('/api/stt', { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
+          const data = await res.json();
+          if (data.transcript) setExplanation((p) => (p ? p + ' ' : '') + data.transcript);
+          else if (data.fallback) setNote('No Deepgram key — type your explanation instead.');
+          else if (data.error) setNote(data.error);
+          else setNote('No speech detected — try again or type it.');
+        } catch {
+          setNote('Transcription failed — type your explanation instead.');
+        }
+      };
+      recRef.current = rec;
+      rec.start();
+      setRecording(true);
+    } catch {
+      setNote('Mic unavailable here — type your explanation instead.');
+    }
+  }
+
+  async function grade() {
+    if (!explanation.trim() || busy) return;
+    setBusy(true);
+    setNote('');
+    setResult(null);
+    try {
+      const res = await fetch('/api/gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, explanation }),
+      });
+      const data: GateResult | ApiError = await res.json();
+      if ('error' in data) setNote(data.error);
+      else setResult(data);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'grading failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="gate">
+      <div className="gate__head">🎙 Feynman gate — explain what this code does, in your own words</div>
+      <textarea
+        className="gate__input"
+        value={explanation}
+        onChange={(e) => setExplanation(e.target.value)}
+        placeholder="Explain it out loud (record) or type it here…"
+        rows={3}
+      />
+      <div className="gate__actions">
+        <button className={`rec ${recording ? 'on' : ''}`} onClick={toggleRecord}>
+          {recording ? '■ Stop' : '● Record'}
+        </button>
+        <button className="send" onClick={grade} disabled={busy || !explanation.trim()}>
+          {busy ? 'Grading…' : 'Check my understanding'}
+        </button>
+      </div>
+      {note && <div className="gate__note">{note}</div>}
+      {result && <GateScores result={result} />}
+    </div>
+  );
+}
+
+function GateScores({ result }: { result: GateResult }) {
+  const crit = [
+    ['mechanism', 'Mechanism'],
+    ['dataflow', 'Data flow'],
+    ['necessity', 'Necessity'],
+    ['edge', 'Edge cases'],
+  ] as const;
+  return (
+    <div className={`scores ${result.passed ? 'pass' : 'fail'}`}>
+      <div className="scores__verdict">
+        {result.passed ? '✓ You’ve got it' : '↻ Not yet — let’s reframe'} · {result.total}/12
+      </div>
+      {crit.map(([k, label]) => (
+        <div className="score-row" key={k}>
+          <span className="score-row__label">{label}</span>
+          <span className="score-row__pips">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={`pip ${result.scores[k] > i ? 'on' : ''}`} />
+            ))}
+          </span>
+        </div>
+      ))}
+      <div className="scores__link"><strong>Weakest link:</strong> {result.missingLink}</div>
     </div>
   );
 }

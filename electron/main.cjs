@@ -101,7 +101,12 @@ ipcMain.handle('project:write', async (_e, relPath, content) => {
   return true;
 });
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  // Allow microphone access for the Feynman gate's voice input (Deepgram).
+  const { session } = require('electron');
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'));
+  createWindow();
+});
 
 app.on('window-all-closed', () => {
   watcher?.close();

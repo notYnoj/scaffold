@@ -4,9 +4,11 @@ import type {
   ApiError,
   BuildRequest,
   BuildStep,
+  GateResult,
   HoleTestSpec,
 } from '../../shared/types';
 import { buildStep } from './agent/build';
+import { gradeExplanation } from './agent/grade';
 import { health } from './integrations/health';
 import { speak } from './integrations/tts';
 import { transcribe, sttLive } from './integrations/stt';
@@ -85,6 +87,22 @@ app.post('/api/build', async (req, res: express.Response<BuildStep | ApiError>) 
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: err instanceof Error ? err.message : 'agent call failed' });
+  }
+});
+
+// The Feynman gate: score a learner's explanation of some code (SPEC §8).
+// Auth works the same as /api/build (API key or this machine's Claude login).
+app.post('/api/gate', async (req, res: express.Response<GateResult | ApiError>) => {
+  const body = req.body as { code?: string; explanation?: string } | undefined;
+  if (typeof body?.explanation !== 'string' || !body.explanation.trim()) {
+    res.status(400).json({ error: 'explanation must be a non-empty string' });
+    return;
+  }
+  try {
+    res.json(await gradeExplanation(typeof body.code === 'string' ? body.code : '', body.explanation));
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: err instanceof Error ? err.message : 'grader failed' });
   }
 });
 
