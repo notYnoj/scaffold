@@ -1,11 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ApiError, BuildRequest, BuildTextResponse } from '../../shared/types';
+import type { FileEvent } from './scaffold';
 
 export function App() {
   const [request, setRequest] = useState('');
   const [output, setOutput] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // --- Desktop shell state (block 0.5): watched project + live save events ---
+  const desktop = typeof window !== 'undefined' ? window.scaffold : undefined;
+  const [root, setRoot] = useState<string | null>(null);
+  const [fileCount, setFileCount] = useState(0);
+  const [events, setEvents] = useState<FileEvent[]>([]);
+
+  useEffect(() => {
+    if (!desktop) return;
+    // Subscribe once; newest event first, keep the last 20.
+    return desktop.onFileEvent((e) => setEvents((prev) => [e, ...prev].slice(0, 20)));
+  }, [desktop]);
+
+  async function openProject() {
+    if (!desktop) return;
+    const res = await desktop.openProject();
+    if (!res) return;
+    setRoot(res.root);
+    setFileCount(res.files.length);
+    setEvents([]);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +55,38 @@ export function App() {
   return (
     <main style={{ maxWidth: 720, margin: '2rem auto', padding: '0 1rem', fontFamily: 'system-ui, sans-serif' }}>
       <h1>Scaffold</h1>
+
+      <section style={{ border: '1px solid #ddd', borderRadius: 8, padding: '1rem', marginBottom: '1.5rem' }}>
+        <h2 style={{ fontSize: '1rem', marginTop: 0 }}>Your project</h2>
+        {!desktop && (
+          <p style={{ color: '#a15c00', margin: 0 }}>
+            Open this in the Scaffold desktop app to watch a real project folder.
+            (Running in a plain browser tab right now.)
+          </p>
+        )}
+        {desktop && !root && (
+          <button onClick={openProject}>Open project folder…</button>
+        )}
+        {desktop && root && (
+          <>
+            <p style={{ margin: '0 0 0.5rem' }}>
+              Watching <code>{root}</code> · {fileCount} files
+            </p>
+            <p style={{ margin: '0 0 0.25rem', color: '#666', fontSize: '0.85rem' }}>
+              Save a file in your editor — it shows up here:
+            </p>
+            <ul style={{ margin: 0, paddingLeft: '1.2rem', fontFamily: 'ui-monospace, monospace', fontSize: '0.85rem' }}>
+              {events.length === 0 && <li style={{ color: '#999', listStyle: 'none', marginLeft: '-1.2rem' }}>…no saves yet</li>}
+              {events.map((e, i) => (
+                <li key={i}>
+                  <strong>{e.kind}</strong> {e.path}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
       <form onSubmit={submit}>
         <input
           value={request}

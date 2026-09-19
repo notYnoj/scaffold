@@ -4,4 +4,5 @@ dist/
 .env.local
 *.log
 data/learner-*.json
+data/episodic.json
 .DS_Store

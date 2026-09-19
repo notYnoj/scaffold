@@ -3,8 +3,10 @@
 ## 0. System shape
 
 ```
-web/    Vite + React + TS
-        CodeMirror 6 editor | iframe srcdoc preview | chat | gate | concept map
+electron/ main + preload — native window, folder picker, on-save file watcher.
+          The only place with filesystem access. Runs the server, hosts web/.
+web/    Vite + React + TS  (the renderer)
+        chat | iframe srcdoc preview | gate | concept map
 server/ Node + Express + TS + @anthropic-ai/claude-agent-sdk
         agent/  build, teach, grade  (the only place LLM calls happen)
         rag/    the hop pipeline
@@ -14,9 +16,14 @@ shared/ types.ts — the contract
 data/   concepts.json (seed graph), learner-*.json (runtime, gitignored)
 ```
 
-The user's project is vanilla HTML/CSS/JS held as `Record<path, string>` and
-rendered by concatenating into an iframe `srcdoc`. No build step. This is
-deliberate: at a hackathon the demo must not depend on a toolchain.
+Scaffold runs as a desktop app **beside the user's real editor** and observes
+their project by watching the folder on disk (on-save). The agent writes its
+edits and its one hole back as real files the editor picks up. This is the
+desktop pivot: the earlier "vanilla HTML/CSS/JS concatenated into an iframe,
+no build step" model is retired — the project is now the user's real repo, in
+any language. For HTML/CSS/JS projects a live preview is still produced by
+reading the files from disk and rendering an iframe `srcdoc`; it is a view, not
+the editing surface. The editing surface is the user's own IDE.
 
 ## 0.1 External services
 
@@ -184,6 +191,10 @@ the textarea is the fallback, not the default.
 
 ## 9. Scope discipline
 
-Cut in this order if time runs short: code map, voice input, schema-fit
-analogies, L3 spec level. Never cut: the fade, the gate, the self-correction
-trace, the concept map. Those four are the submission.
+Cut in this order if time runs short: code map, schema-fit analogies,
+ElevenLabs TTS, L3 spec level, Modal (fall back to in-iframe eval).
+
+Never cut: the fade, the gate, the self-correction trace, the concept map, and
+Deepgram voice input on the gate — the explanation being *spoken* is half of why
+the pedagogy is real, and it is twenty lines once the key is set. Those five are
+the submission.

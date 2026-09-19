@@ -99,3 +99,63 @@ export interface BuildTextResponse {
 export interface ApiError {
   error: string;
 }
+
+// --- Integrations (sponsor services, each with a mandatory offline fallback) ---
+// SPEC §0.1 and SPONSORS.md. Every integration reports whether it is running
+// live or in its fallback, so the demo can never silently break on wifi.
+
+export type IntegrationMode = 'live' | 'fallback';
+
+export interface IntegrationStatus {
+  key: 'deepgram' | 'elevenlabs' | 'mongodb' | 'modal';
+  label: string;
+  mode: IntegrationMode;
+  detail: string;               // what is active, and what the fallback is
+}
+
+export interface HealthResponse {
+  integrations: IntegrationStatus[];
+}
+
+// Deepgram — POST /api/stt (raw audio) -> Transcript, or { fallback: 'textarea' }.
+export interface Transcript {
+  transcript: string;
+  confidence: number;
+}
+
+// Modal — POST /api/hole { code, tests } -> HoleRunResult. Runs the user's hole
+// code against exactly three tests, in a Modal sandbox or the local fallback.
+export interface HoleTestSpec {
+  name: string;
+  call: string;                 // e.g. "add(2,3)"
+  expect: string;               // JSON literal or bare token, e.g. "5"
+}
+
+export interface HoleTestResult {
+  name: string;
+  pass: boolean;
+  expected: string;
+  actual: string;
+  error?: string;
+}
+
+export interface HoleRunResult {
+  pass: boolean;
+  results: HoleTestResult[];
+  runner: 'modal' | 'local';    // which executor actually ran it
+  ms: number;
+}
+
+// MongoDB Atlas — episodic store for SPEC §3 hop 4. Vector search over the
+// learner's past gate/probe failures; substring match over a JSON file offline.
+export interface EpisodicEntry {
+  userId: string;
+  conceptId: ConceptId;
+  kind: EvidenceKind;
+  text: string;                 // the explanation / the missing link the grader named
+  at: string;                   // ISO
+}
+
+export interface EpisodicHit extends EpisodicEntry {
+  score: number;                // similarity 0..1 (1 for a substring match)
+}

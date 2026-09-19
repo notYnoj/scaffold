@@ -4,9 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "engines": { "node": ">=20.12" },
-  "workspaces": ["web", "server"],
+  "workspaces": ["web", "server", "electron"],
   "scripts": {
-    "dev": "concurrently -k -n server,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
+    "dev": "concurrently -k -n server,web,app -c blue,green,magenta \"npm run dev -w server\" \"npm run dev -w web\" \"npm run dev -w @scaffold/desktop\"",
+    "dev:renderer": "concurrently -k -n server,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web"
   },
   "devDependencies": {

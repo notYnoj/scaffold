@@ -24,11 +24,20 @@ the app boots and the core loop works with nothing else configured.
 | `DEEPGRAM_API_KEY` | Speech-to-text | Gate falls back to a textarea |
 | `ELEVENLABS_API_KEY` | Text-to-speech | Teaching turns render as text |
 | `MONGODB_URI` | Episodic store + vector search | Falls back to substring match on the local JSON store |
-| `MODAL_*` | Sandboxed test execution | Falls back to in-iframe eval with a 2s timeout |
+| `MODAL_*` | Sandboxed test execution | Falls back to a local `node:vm` with a 2s timeout |
 | `OPENAI_API_KEY` | Embeddings for the episodic store | Optional; Atlas-side embedding used instead |
 
 Where to get them: console.anthropic.com, console.deepgram.com,
 elevenlabs.io, cloud.mongodb.com (free M0 tier is enough), modal.com.
+
+## Team
+
+Three people, three parallel slices. Start with your charter:
+
+- `TEAM.md` — the split, the seams, the sponsor ownership map, the git workflow
+- `JONATHAN_CLAUDE.md` — Infra & Integrations (sponsors, execution, data, glue)
+- `ANDY_CLAUDE.md` — The App (Electron desktop shell + React UX + voice loop)
+- `SHUTING_CLAUDE.md` — The Brain (agent, RAG pipeline, pedagogy, self-correction)
 
 ## Docs
 
@@ -36,4 +45,5 @@ elevenlabs.io, cloud.mongodb.com (free M0 tier is enough), modal.com.
 - `SPEC.md` — architecture, data shapes, the agentic RAG hop structure
 - `PLAN.md` — hour-by-hour build order with demo-safe checkpoints
 - `SPONSORS.md` — which HackMIT sponsor tools are in the stack and why
+- `INTEGRATIONS.md` — how each sponsor is wired, with fallbacks and verify steps
 - `KICKOFF.md` — the prompt to paste into Claude Code to start building

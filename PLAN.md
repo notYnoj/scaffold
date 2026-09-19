@@ -7,7 +7,8 @@ build in a state where nothing runs.
 | Hrs | Block | Checkpoint |
 |---|---|---|
 | 0–1 | Repo, deps, env, one end-to-end call: web -> server -> Agent SDK -> web | Text in, text out |
-| 1–3 | CodeMirror editor, file state, iframe `srcdoc` preview | You can type JS and see it run |
+| 0.5 | Electron shell: native window, folder picker, on-save file watcher | A real app opens beside VSCode and lists files as you save them |
+| 1–3 | Read watched project into state, iframe `srcdoc` preview of HTML/CSS/JS, chat panel that answers about the project | You edit in VSCode, Scaffold sees it and can talk about it |
 | 3–5 | Build agent at **L0 only** — request -> edits -> applied | A working (unremarkable) vibe-coding tool |
 | 5–7 | Load `concepts.json`, learner model store, **attribute hop** | After a build it names the concepts that code touched |
 | 7–10 | Fade selection (§2), **L2 holes**, the 3-test runner | It leaves you exactly one hole and checks your answer — **thesis is real** |

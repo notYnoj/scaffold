@@ -1,10 +1,73 @@
 import './env';
 import express from 'express';
-import type { ApiError, BuildRequest, BuildTextResponse } from '../../shared/types';
+import type {
+  ApiError,
+  BuildRequest,
+  BuildTextResponse,
+  HoleTestSpec,
+} from '../../shared/types';
 import { buildText } from './agent/build';
+import { health } from './integrations/health';
+import { speak } from './integrations/tts';
+import { transcribe, sttLive } from './integrations/stt';
+import { runHole } from './integrations/sandbox';
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+
+// Which sponsor integrations are live vs. running their offline fallback.
+app.get('/api/health', (_req, res: express.Response<ReturnType<typeof health>>) => {
+  res.json(health());
+});
+
+// ElevenLabs: speak a probe/teaching line. Returns audio, or a JSON fallback
+// marker so the caller renders the text instead when no key is set.
+app.post('/api/tts', async (req, res) => {
+  const text = (req.body as { text?: string } | undefined)?.text;
+  if (typeof text !== 'string' || !text.trim()) {
+    res.status(400).json({ error: 'text must be a non-empty string' } satisfies ApiError);
+    return;
+  }
+  try {
+    const spoken = await speak(text);
+    if (!spoken) {
+      res.json({ fallback: 'text', text });
+      return;
+    }
+    res.setHeader('content-type', spoken.contentType);
+    res.send(spoken.audio);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'tts failed' } satisfies ApiError);
+  }
+});
+
+// Deepgram: transcribe a recorded explanation (raw audio body). Falls back to a
+// marker telling the UI to use the textarea when no key is set.
+app.post('/api/stt', express.raw({ type: '*/*', limit: '25mb' }), async (req, res) => {
+  if (!sttLive()) {
+    res.json({ fallback: 'textarea' });
+    return;
+  }
+  try {
+    res.json(await transcribe(req.body as Buffer, req.header('content-type') || 'audio/webm'));
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'stt failed' } satisfies ApiError);
+  }
+});
+
+// Modal: run the user's hole code against exactly three tests (local fallback).
+app.post('/api/hole', async (req, res) => {
+  const body = req.body as { code?: string; tests?: HoleTestSpec[] } | undefined;
+  if (typeof body?.code !== 'string' || !Array.isArray(body?.tests) || body.tests.length === 0) {
+    res.status(400).json({ error: 'code (string) and tests[] are required' } satisfies ApiError);
+    return;
+  }
+  try {
+    res.json(await runHole(body.code, body.tests));
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'runner failed' } satisfies ApiError);
+  }
+});
 
 app.post('/api/build', async (req, res: express.Response<BuildTextResponse | ApiError>) => {
   const body = req.body as Partial<BuildRequest> | undefined;
