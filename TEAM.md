@@ -9,11 +9,12 @@ Each person owns a directory tree (so merges rarely collide) and a set of sponso
 | **Jonathan** | The Brain (agent + RAG) | `server/src/agent/`, `server/src/rag/`, `server/src/model/`, `server/src/store/`, `data/concepts.json` | [`JONATHAN_CLAUDE.md`](JONATHAN_CLAUDE.md) |
 | **Andy** | The App (desktop + UX logic) | `electron/`, `web/` (state, data, wiring) | [`ANDY_CLAUDE.md`](ANDY_CLAUDE.md) |
 | **Shuting** | Infra & Integrations | `server/src/integrations/`, `modal/`, `server/src/index.ts`, `.env`, data/seed | [`SHUTING_CLAUDE.md`](SHUTING_CLAUDE.md) |
-| **Cynthia** | Design & Brand | `web/src/theme.css`, `web/src/Logo.tsx`, `web/src/assets/`, the visual layer | [`CYNTHIA_CLAUDE.md`](CYNTHIA_CLAUDE.md) |
+| **Cynthia** | Mentor Integration + Design & Brand | the mentor side (login, linking, dashboard, diagnostics — see `MENTOR.md`) + `web/src/theme.css`, `Logo.tsx`, brand | [`CYNTHIA_CLAUDE.md`](CYNTHIA_CLAUDE.md) |
 
-**Andy ⇄ Cynthia:** they share `web/`. Andy owns *how it works* (state, data, API
-calls); Cynthia owns *how it looks* (CSS tokens, component styling, brand assets).
-CSS-only changes are Cynthia's and safe; new markup is coordinated with Andy.
+**Andy ⇄ Cynthia:** they share `web/`. Andy owns the **student** side + app wiring
+(state, data, API calls); Cynthia owns the **mentor** side (its screens) and the
+visual layer (CSS tokens, brand assets). Agree on the role-based view switch;
+CSS-only changes are Cynthia's and safe; new shared markup is coordinated.
 
 Each `*_CLAUDE.md` is a Claude Code brief. When you open the repo, tell your
 Claude Code session: **"Read `CLAUDE.md` and my charter `<NAME>_CLAUDE.md`, then

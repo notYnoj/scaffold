@@ -51,4 +51,5 @@ Four people, three engineering slices + design. Start with your charter:
 - `PLAN.md` — hour-by-hour build order with demo-safe checkpoints
 - `SPONSORS.md` — which HackMIT sponsor tools are in the stack and why
 - `INTEGRATIONS.md` — how each sponsor is wired, with fallbacks and verify steps
+- `MENTOR.md` — the mentor side: roles, linking, dashboard, diagnostics (the training-platform play)
 - `KICKOFF.md` — the prompt to paste into Claude Code to start building
