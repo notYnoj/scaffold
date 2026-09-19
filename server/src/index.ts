@@ -70,14 +70,14 @@ app.post('/api/hole', async (req, res) => {
 });
 
 // The L0 build agent (block 3–5): request (+ files) -> a BuildStep of L0 edits.
+// Auth: if ANTHROPIC_API_KEY is set we use it; otherwise the Agent SDK falls back
+// to this machine's Claude login (run `claude` + /login), so each teammate can
+// use their own Pro/Max subscription with no key. No key AND no login -> the
+// agent call fails with a clear message (handled below).
 app.post('/api/build', async (req, res: express.Response<BuildStep | ApiError>) => {
   const body = req.body as Partial<BuildRequest> | undefined;
   if (typeof body?.request !== 'string' || !body.request.trim()) {
     res.status(400).json({ error: 'request must be a non-empty string' });
-    return;
-  }
-  if (!process.env.ANTHROPIC_API_KEY) {
-    res.status(500).json({ error: 'ANTHROPIC_API_KEY is not set — copy .env.example to .env and add it' });
     return;
   }
   try {

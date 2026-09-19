@@ -48,7 +48,7 @@ export async function buildStep({ request, files }: BuildRequest): Promise<Build
       FATAL_STATUSES.has(msg.error_status)
     ) {
       abortController.abort();
-      throw new Error(`Anthropic API rejected the key (HTTP ${msg.error_status}) — check ANTHROPIC_API_KEY in .env`);
+      throw new Error(`Claude auth failed (HTTP ${msg.error_status}) — run \`claude\` then /login on this machine (uses your Pro/Max plan), or set ANTHROPIC_API_KEY in .env`);
     }
     if (msg.type !== 'result') continue;
     if (msg.subtype === 'success' && !msg.is_error) return parseBuildStep(msg.result, request);

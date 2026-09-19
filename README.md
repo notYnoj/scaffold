@@ -13,14 +13,16 @@ npm install
 npm run dev              # web on :5173, server on :8787
 ```
 
-Only `ANTHROPIC_API_KEY` is required. Every other service degrades gracefully —
-the app boots and the core loop works with nothing else configured.
+**Auth:** you need Claude access for the build agent — either set `ANTHROPIC_API_KEY`
+in `.env`, **or** just be logged in with `claude` on your machine (Pro/Max), and
+the Agent SDK uses your subscription with no key. Every other service degrades
+gracefully — the app boots and the core loop works with nothing else configured.
 
 ## Services
 
 | Key | Service | What breaks without it |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Claude Agent SDK | Everything. Required. |
+| `ANTHROPIC_API_KEY` | Claude Agent SDK | The build agent — **unless** you're logged in via `claude` (Pro/Max), which works with no key. |
 | `DEEPGRAM_API_KEY` | Speech-to-text | Gate falls back to a textarea |
 | `ELEVENLABS_API_KEY` | Text-to-speech | Teaching turns render as text |
 | `MONGODB_URI` | Episodic store + vector search | Falls back to substring match on the local JSON store |
